@@ -140,19 +140,7 @@ public class WarpManager : MonoBehaviour
 
         if (spaceship != null)
         {
-            spaceship.position = new Vector3(dest.warpPosition.x, dest.warpPosition.y - 2, spaceship.position.z);
-
-            if (Camera.main.TryGetComponent(out CameraFollow camFollow))
-            {
-                camFollow.SnapToTarget();
-            }
-
-            if (spaceship.TryGetComponent(out Rigidbody2D rb))
-            {
-                rb.velocity = Vector2.zero;
-                rb.angularVelocity = 0f;
-                rb.Sleep();
-            }
+            UIManager.Instance.MoveSpaceship(new Vector3(dest.warpPosition.x, dest.warpPosition.y - 2, spaceship.position.z));
 
             if (!dest.isStar)
             {

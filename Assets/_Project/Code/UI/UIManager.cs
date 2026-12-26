@@ -90,8 +90,11 @@ public class UIManager : MonoBehaviour
         }
     }
 
+    private Camera mainCamera;
+
     private void Start()
     {
+        mainCamera = Camera.main;
         GameState.Reset();
 
         scanCloseButton.onClick.RemoveAllListeners();
@@ -396,20 +399,22 @@ public class UIManager : MonoBehaviour
 
         if (lastClosestObject != null && spaceship != null)
         {
-            spaceship.position = new Vector3(lastClosestObject.position.x, spaceship.position.y, spaceship.position.z);
-            if (Camera.main.TryGetComponent<CameraFollow>(out CameraFollow camFollow))
-            {
-                camFollow.SnapToTarget();
-            }
-
-            if (spaceship.TryGetComponent<Rigidbody2D>(out Rigidbody2D rb))
-            {
-                rb.velocity = Vector2.zero;
-                rb.angularVelocity = 0f;
-                rb.Sleep();
-            }
+            MoveSpaceship(new Vector3(lastClosestObject.position.x, spaceship.position.y, spaceship.position.z));
         }
         FadeOverlayOut();
+    }
+
+    public void MoveSpaceship(Vector3 position)
+    {
+        if (spaceship.TryGetComponent(out SpaceshipController controller))
+        {
+            controller.Teleport(position);
+        }
+
+        if (mainCamera.TryGetComponent(out CameraFollow cameraFollow))
+        {
+            cameraFollow.SnapToTarget();
+        }
     }
 
     public void OnCheckPlanetButtonClicked()

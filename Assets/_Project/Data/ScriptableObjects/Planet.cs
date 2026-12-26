@@ -8,6 +8,11 @@ public class Planet : ScriptableObject, ICelestialObject
     public bool generatedAsHabitable = false;
 
     [HideInInspector]
+    public bool isGasGiant;
+
+    public bool IsEarth => planetName == "Earth";
+
+    [HideInInspector]
     public bool scanned = false;
 
     [Header("Orbital Parameters")]

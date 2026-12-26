@@ -88,6 +88,7 @@ public class PlanetGenerator : MonoBehaviour
             int comboIndex = Random.Range(0, possibleAtmospheres.Length);
             AtmosphereCombo chosenCombo = possibleAtmospheres[comboIndex];
             newPlanet.atmosphericComposition = GenerateAtmosphericComposition(chosenCombo);
+            newPlanet.isGasGiant = chosenCombo.gas1 == "H2" && chosenCombo.gas2 == "He" && chosenCombo.gas3 == "CH4";
             newPlanet.surfacePressure = LogDistribution(Mathf.Max(minPressure, 0.01f), maxPressure);
         }
         else

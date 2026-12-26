@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -70,7 +71,6 @@ public class UIManager : MonoBehaviour
     public GameObject currentlySelectedObject;
 
     private Transform lastClosestObject;
-    private Planet pendingPlanetMark;
 
     [HideInInspector]
     public bool gameHasEnded = false;
@@ -116,9 +116,6 @@ public class UIManager : MonoBehaviour
                 WarpManager.Instance.OpenWarpPanel(PlayerDistanceMonitor.Instance.GetClosestWarpable());
             }
         });
-
-        confirmButton.onClick.RemoveAllListeners();
-        confirmButton.onClick.AddListener(ConfirmMarkPlanet);
 
         confirmCloseButton.onClick.RemoveAllListeners();
         confirmCloseButton.onClick.AddListener(CloseConfirmPanel);
@@ -431,7 +428,26 @@ public class UIManager : MonoBehaviour
 
     public void OpenConfirmPanel(Planet planetToMark)
     {
-        pendingPlanetMark = planetToMark;
+        ShowConfirm("Are you sure you want to change marked planet?",
+            () => PlanetMarker.Instance.MarkPlanet(planetToMark));
+    }
+
+    public void OpenConfirmEndJourney()
+    {
+        ShowConfirm("Are you sure you want to end your journey?", EndJourney);
+    }
+
+    private void ShowConfirm(string message, UnityAction onConfirm)
+    {
+        confirmText.text = message;
+
+        confirmButton.onClick.RemoveAllListeners();
+        confirmButton.onClick.AddListener(() =>
+        {
+            CloseConfirmPanel();
+            onConfirm();
+        });
+
         confirmPanelFader.FadeIn();
         isInteracting = true;
     }
@@ -442,34 +458,9 @@ public class UIManager : MonoBehaviour
         isInteracting = false;
     }
 
-    public void ConfirmMarkPlanet()
-    {
-        PlanetMarker.Instance.MarkPlanet(pendingPlanetMark);
-        CloseConfirmPanel();
-    }
-
-    public void OpenConfirmEndJourney()
-    {
-        confirmPanelFader.FadeIn();
-        isInteracting = true;
-
-        confirmText.text = "Are you sure you want to end your journey?";
-
-        confirmButton.onClick.RemoveAllListeners();
-        confirmButton.onClick.AddListener(() =>
-        {
-            EndJourney();
-        });
-
-        confirmCloseButton.onClick.RemoveAllListeners();
-        confirmCloseButton.onClick.AddListener(CloseConfirmPanel);
-    }
-
     private void EndJourney()
     {
         PlayerResources.Instance.StopTimer();
-
-        CloseConfirmPanel();
 
         Planet chosen = PlanetMarker.Instance.chosenPlanet;
         int bonus = Mathf.FloorToInt(PlayerResources.Instance.remainingTime) / 10;

@@ -132,7 +132,7 @@ public class UIManager : MonoBehaviour
 
     public void OpenScanPanel(GameObject caller, ICelestialObject data)
     {
-        if (isInteracting)
+        if (isInteracting || gameHasEnded)
         {
             return;
         }
@@ -176,6 +176,11 @@ public class UIManager : MonoBehaviour
             scanBtn.onClick.AddListener(() =>
             {
                 PlayerResources.Instance.HandleScan();
+                if (gameHasEnded)
+                {
+                    return;
+                }
+
                 ShowInfoPanel(data, caller);
             });
 
@@ -460,6 +465,7 @@ public class UIManager : MonoBehaviour
 
     private void EndJourney()
     {
+        gameHasEnded = true;
         PlayerResources.Instance.StopTimer();
 
         Planet chosen = PlanetMarker.Instance.chosenPlanet;

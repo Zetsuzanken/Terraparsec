@@ -20,8 +20,8 @@ public class IntroSequenceController : MonoBehaviour
     private readonly string[] introLines = new string[]
     {
         "You are an intrepid wanderer of the stars with an important mission.",
-        "Your task… Find a new habitable world for humanity.",
-        "But hurry… Time is of the essence."
+        "Your task... Find a new habitable world for humanity.",
+        "But hurry... Time is of the essence."
     };
 
     private Coroutine introCoroutine;

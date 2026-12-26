@@ -41,7 +41,7 @@ public class WarpManager : MonoBehaviour
 
     public void OpenWarpPanel(Warpable currentObject)
     {
-        if (UIManager.Instance.isInteracting)
+        if (UIManager.Instance.IsInteracting)
         {
             return;
         }
@@ -132,7 +132,7 @@ public class WarpManager : MonoBehaviour
             yield break;
         }
 
-        Time.timeScale = 0;
+        GameState.Block("warp");
         SpriteHoverEffect.SetHoverEnabled(false);
         UIManager.Instance.FadeOverlayIn();
 
@@ -165,7 +165,7 @@ public class WarpManager : MonoBehaviour
 
         UIManager.Instance.FadeOverlayOut();
         SpriteHoverEffect.SetHoverEnabled(true);
-        Time.timeScale = 1;
+        GameState.Release("warp");
         Input.ResetInputAxes();
         currentDepartingObject = null;
     }

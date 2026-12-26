@@ -34,7 +34,7 @@ public class IntroSequenceController : MonoBehaviour
         skipButton.onClick.RemoveAllListeners();
         skipButton.onClick.AddListener(SkipIntro);
 
-        Time.timeScale = 0f;
+        GameState.Block("tutorial");
 
         if (fadeOverlay.TryGetComponent(out CanvasGroup canvasGroup))
         {
@@ -113,6 +113,6 @@ public class IntroSequenceController : MonoBehaviour
     private void CloseTutorialPanel()
     {
         tutorialPanel.FadeOut();
-        Time.timeScale = 1f;
+        GameState.Release("tutorial");
     }
 }

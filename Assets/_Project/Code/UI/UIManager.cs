@@ -10,8 +10,9 @@ public class UIManager : MonoBehaviour
 {
     public static UIManager Instance;
 
-    [Tooltip("Indicates if a panel is currently open.")]
-    public bool isInteracting;
+    private const string PanelHold = "panel";
+
+    public bool IsInteracting => GameState.IsBlocked;
 
     [Header("Scan & Info Panels")]
     public GameObject scanPanel;
@@ -91,6 +92,8 @@ public class UIManager : MonoBehaviour
 
     private void Start()
     {
+        GameState.Reset();
+
         scanCloseButton.onClick.RemoveAllListeners();
         scanCloseButton.onClick.AddListener(CloseAllPanels);
 
@@ -132,7 +135,7 @@ public class UIManager : MonoBehaviour
 
     public void OpenScanPanel(GameObject caller, ICelestialObject data)
     {
-        if (isInteracting || gameHasEnded)
+        if (IsInteracting || gameHasEnded)
         {
             return;
         }
@@ -145,8 +148,7 @@ public class UIManager : MonoBehaviour
             hoverEffect.SetSelected(true);
         }
 
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
 
         scanPanelFader.FadeIn();
         Button scanBtn = scanPanel.GetComponentInChildren<Button>();
@@ -220,13 +222,12 @@ public class UIManager : MonoBehaviour
 
     public void OpenWarpPanel(List<Warpable> warpables)
     {
-        if (isInteracting)
+        if (IsInteracting)
         {
             return;
         }
 
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
 
         foreach (Transform child in destinationListParent)
         {
@@ -258,7 +259,7 @@ public class UIManager : MonoBehaviour
     public void OpenTutorialPanel()
     {
         CloseAllPanels();
-        Time.timeScale = 0;
+        GameState.Block("tutorial");
         if (tutorialPanel.TryGetComponent(out PanelFader tutorialFader))
         {
             tutorialFader.FadeIn();
@@ -300,8 +301,12 @@ public class UIManager : MonoBehaviour
             warningPanelFader.FadeOut();
         }
 
-        Time.timeScale = 1;
-        isInteracting = false;
+        if (confirmPanelFader.GetAlpha() > 0)
+        {
+            confirmPanelFader.FadeOut();
+        }
+
+        GameState.Release(PanelHold);
 
         if (currentlySelectedObject != null)
         {
@@ -353,8 +358,7 @@ public class UIManager : MonoBehaviour
     public void ShowWarningPanel(Transform closestObject)
     {
         lastClosestObject = closestObject;
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
 
         string objectName = closestObject.name;
         if (closestObject.TryGetComponent<ObjectClickHandler>(out ObjectClickHandler oh) && oh.objectData is ICelestialObject co)
@@ -373,7 +377,7 @@ public class UIManager : MonoBehaviour
             warningPanelFader.FadeOut();
         }
 
-        isInteracting = false;
+        GameState.Release(PanelHold);
     }
 
     public void ReturnToClosestObject()
@@ -406,7 +410,6 @@ public class UIManager : MonoBehaviour
             }
         }
         FadeOverlayOut();
-        Time.timeScale = 1;
     }
 
     public void OnCheckPlanetButtonClicked()
@@ -426,8 +429,7 @@ public class UIManager : MonoBehaviour
             : PlanetMarker.Instance.chosenPlanet.DisplayInfo;
 
         CloseAllPanels();
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
         infoPanelFader.FadeIn();
     }
 
@@ -454,13 +456,16 @@ public class UIManager : MonoBehaviour
         });
 
         confirmPanelFader.FadeIn();
-        isInteracting = true;
+        GameState.Block(PanelHold);
     }
 
     public void CloseConfirmPanel()
     {
         confirmPanelFader.FadeOut();
-        isInteracting = false;
+        if (scanPanelFader.GetAlpha() <= 0 && infoPanelFader.GetAlpha() <= 0)
+        {
+            GameState.Release(PanelHold);
+        }
     }
 
     private void EndJourney()
@@ -493,19 +498,18 @@ public class UIManager : MonoBehaviour
 
         endGameText.text = reason;
         endGamePanelFader.FadeIn();
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
     }
 
     public void RestartGame()
     {
-        Time.timeScale = 1;
+        GameState.Reset();
         SceneManager.LoadScene("Gameplay");
     }
 
     public void GoToMainMenu()
     {
-        Time.timeScale = 1;
+        GameState.Reset();
         SceneManager.LoadScene("MainMenu");
     }
 }

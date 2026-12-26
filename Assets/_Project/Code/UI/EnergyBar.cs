@@ -10,6 +10,8 @@ public class EnergyBar : MonoBehaviour
     public Image energyBarFill;
     public TextMeshProUGUI energyText;
 
+    private float currentEnergy;
+
     private void Awake()
     {
         if (Instance == null)
@@ -27,6 +29,7 @@ public class EnergyBar : MonoBehaviour
         if (PlayerResources.Instance != null)
         {
             float maxEnergy = PlayerResources.Instance.maxEnergy;
+            currentEnergy = maxEnergy;
             UpdateEnergyUI(maxEnergy);
 
             PlayerResources.Instance.OnEnergyUpdated += UpdateEnergyUI;
@@ -49,8 +52,6 @@ public class EnergyBar : MonoBehaviour
 
     private IEnumerator AnimateEnergyChange(float targetEnergy)
     {
-        float currentEnergy = float.Parse(energyText.text.Replace("%", "")) / 100 * PlayerResources.Instance.maxEnergy;
-
         while (Mathf.Abs(currentEnergy - targetEnergy) > 0.1f)
         {
             currentEnergy = Mathf.Lerp(currentEnergy, targetEnergy, 10f * Time.unscaledDeltaTime);
@@ -61,6 +62,7 @@ public class EnergyBar : MonoBehaviour
             yield return null;
         }
 
+        currentEnergy = targetEnergy;
         energyBarFill.fillAmount = targetEnergy / PlayerResources.Instance.maxEnergy;
         energyText.text = $"{Mathf.FloorToInt(energyBarFill.fillAmount * 100)}%";
     }

@@ -12,6 +12,7 @@ public class SpriteOutline : MonoBehaviour
     [Range(0, 16)] public int outlineSize = 1;
 
     private SpriteRenderer spriteRenderer;
+    private MaterialPropertyBlock mpb;
 
     private void OnEnable()
     {
@@ -31,7 +32,7 @@ public class SpriteOutline : MonoBehaviour
 
     private void UpdateOutline(bool outline)
     {
-        MaterialPropertyBlock mpb = new();
+        mpb ??= new MaterialPropertyBlock();
         spriteRenderer.GetPropertyBlock(mpb);
         mpb.SetFloat("_Outline", outline ? 1f : 0);
         mpb.SetColor("_OutlineColor", color);

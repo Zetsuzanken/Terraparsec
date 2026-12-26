@@ -45,9 +45,20 @@ public class Star : ScriptableObject, ICelestialObject
 
     public string Name => starName;
 
-    public string DisplayInfo => $"Name: {starName}" + "\n" + (CountHabitablePlanetsInSystem() == 1
+    // Cached per run: StarGenerator works on a runtime copy of the asset.
+    private int? habitableCount;
+
+    public string DisplayInfo
+    {
+        get
+        {
+            habitableCount ??= CountHabitablePlanetsInSystem();
+
+            return $"Name: {starName}\n" + (habitableCount == 1
                 ? "This star system contains 1 potentially habitable exoplanet."
-                : $"This star system contains {CountHabitablePlanetsInSystem()} potentially habitable exoplanets.");
+                : $"This star system contains {habitableCount} potentially habitable exoplanets.");
+        }
+    }
 
     private int CountHabitablePlanetsInSystem()
     {

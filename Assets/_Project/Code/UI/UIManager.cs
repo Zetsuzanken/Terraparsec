@@ -91,10 +91,12 @@ public class UIManager : MonoBehaviour
     }
 
     private Camera mainCamera;
+    private TextMeshProUGUI secondaryActionLabel;
 
     private void Start()
     {
         mainCamera = Camera.main;
+        secondaryActionLabel = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>(true);
         GameState.Reset();
 
         scanCloseButton.onClick.RemoveAllListeners();
@@ -164,8 +166,7 @@ public class UIManager : MonoBehaviour
                 ShowInfoPanel(data, caller);
             });
 
-            TextMeshProUGUI btnText = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>();
-            btnText.text = "End Journey";
+            secondaryActionLabel.text = "End Journey";
 
             bool planetMarked = PlanetMarker.Instance.chosenPlanet != null;
             secondaryActionButton.interactable = planetMarked;
@@ -193,8 +194,7 @@ public class UIManager : MonoBehaviour
 
             if (data is Star)
             {
-                TextMeshProUGUI buttonText = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>();
-                buttonText.text = "Refuel";
+                secondaryActionLabel.text = "Refuel";
                 secondaryActionButton.interactable = true;
 
                 secondaryActionButton.onClick.AddListener(() =>
@@ -204,8 +204,7 @@ public class UIManager : MonoBehaviour
             }
             else if (data is Planet planetData)
             {
-                TextMeshProUGUI buttonText = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>();
-                buttonText.text = "Mark";
+                secondaryActionLabel.text = "Mark";
                 secondaryActionButton.interactable = true;
 
                 secondaryActionButton.onClick.AddListener(() =>

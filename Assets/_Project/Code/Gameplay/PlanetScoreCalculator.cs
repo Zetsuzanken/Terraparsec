@@ -10,6 +10,7 @@ public static class PlanetScoreCalculator
     private const float DENSITY_EARTH = 5.5f;
     private const float GRAVITY_EARTH = 9.81f;
     private const float PRESSURE_EARTH = 1.0f;
+    private const float KELVIN_OFFSET = 273.15f;
     private const float TEMP_EARTH = 288.15f;
 
     private const float ORBIT_MIN_BROAD = 0.5f;
@@ -160,6 +161,9 @@ public static class PlanetScoreCalculator
 
     public static int ScoreTemperature(float tVal)
     {
-        return ScoreRange(tVal, TEMP_EARTH, TEMP_MIN_BROAD, TEMP_MAX_BROAD, TEMP_MIN_HAB, TEMP_MAX_HAB);
+        // Compared in Celsius: percentages of Kelvin covered the whole habitable range.
+        return ScoreRange(tVal - KELVIN_OFFSET, TEMP_EARTH - KELVIN_OFFSET,
+            TEMP_MIN_BROAD - KELVIN_OFFSET, TEMP_MAX_BROAD - KELVIN_OFFSET,
+            TEMP_MIN_HAB - KELVIN_OFFSET, TEMP_MAX_HAB - KELVIN_OFFSET);
     }
 }

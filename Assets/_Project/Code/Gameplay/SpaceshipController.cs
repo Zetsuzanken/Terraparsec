@@ -1,10 +1,15 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class SpaceshipController : MonoBehaviour
 {
     public float thrustForce = 6.76f;
     public float maxSpeed = 8f;
     public float deceleration = 20f;
+
+    // Matches the old Input Manager "Horizontal" axis settings.
+    private const float InputResponse = 3f;
+    private const float StickDeadZone = 0.19f;
 
     private Rigidbody2D rb;
     private float input;
@@ -20,8 +25,48 @@ public class SpaceshipController : MonoBehaviour
 
     private void Update()
     {
-        input = Input.GetAxis("Horizontal");
+        ReadInput();
         HandleRotation();
+    }
+
+    private void ReadInput()
+    {
+        // Start the ramp from zero again after any pause or warp.
+        if (GameState.IsBlocked)
+        {
+            input = 0f;
+            return;
+        }
+
+        float target = 0f;
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+            {
+                target += 1f;
+            }
+
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
+            {
+                target -= 1f;
+            }
+        }
+
+        float stick = Gamepad.current != null ? Gamepad.current.leftStick.x.ReadValue() : 0f;
+        if (target == 0f && Mathf.Abs(stick) > StickDeadZone)
+        {
+            input = stick;
+            return;
+        }
+
+        // Reversing direction starts from zero instead of ramping through it.
+        if (target * input < 0f)
+        {
+            input = 0f;
+        }
+
+        input = Mathf.MoveTowards(input, target, InputResponse * Time.unscaledDeltaTime);
     }
 
     private void FixedUpdate()

@@ -166,7 +166,6 @@ public class WarpManager : MonoBehaviour
         UIManager.Instance.FadeOverlayOut();
         SpriteHoverEffect.SetHoverEnabled(true);
         GameState.Release("warp");
-        Input.ResetInputAxes();
         currentDepartingObject = null;
     }
 }

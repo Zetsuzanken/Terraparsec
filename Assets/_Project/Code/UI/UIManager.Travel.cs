@@ -57,6 +57,8 @@ public partial class UIManager
     {
         if (lastClosestObject != null && spaceship != null)
         {
+            // Hold the game still until the ship has been moved back.
+            GameState.Block("return");
             FadeOverlayIn();
             CloseAllPanels();
             _ = StartCoroutine(ReturnSequence());
@@ -72,6 +74,7 @@ public partial class UIManager
             MoveSpaceship(new Vector3(lastClosestObject.position.x, spaceship.position.y, spaceship.position.z));
         }
         FadeOverlayOut();
+        GameState.Release("return");
     }
 
     public void MoveSpaceship(Vector3 position)

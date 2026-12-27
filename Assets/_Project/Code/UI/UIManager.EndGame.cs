@@ -7,18 +7,20 @@ public partial class UIManager
     private void EndJourney()
     {
         gameHasEnded = true;
+        GameState.Block("end");
         PlayerResources.Instance.StopTimer();
 
         Planet chosen = PlanetMarker.Instance.chosenPlanet;
         int bonus = Mathf.FloorToInt(PlayerResources.Instance.remainingTime) / 10;
 
-        ScorePanelController scoreCtrl = FindObjectOfType<ScorePanelController>();
+        ScorePanelController scoreCtrl = FindAnyObjectByType<ScorePanelController>();
         scoreCtrl.ShowScorePanel(chosen, bonus);
     }
 
     public void TriggerGameOver(string reason)
     {
         gameHasEnded = true;
+        GameState.Block("end");
 
         _ = PlayerResources.Instance.SetTime(0f);
         PlayerResources.Instance.StopTimer();

@@ -64,7 +64,7 @@ public class Star : ScriptableObject, ICelestialObject
     {
         int count = 0;
 
-        foreach (Warpable w in FindObjectsOfType<Warpable>())
+        foreach (Warpable w in FindObjectsByType<Warpable>())
         {
             if (w.starSystemID != starSystemID)
             {

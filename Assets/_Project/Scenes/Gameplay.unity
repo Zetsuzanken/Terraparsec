@@ -19657,7 +19657,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 790806b925fc2ca479971481cf07d62b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  thrustForce: 4
+  thrustForce: 6.76
   maxSpeed: 8
   deceleration: 20
 --- !u!212 &7152618153393269472

@@ -13,8 +13,8 @@ public class SpaceshipController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         rb.gravityScale = 0;
-        rb.drag = 0;
-        rb.angularDrag = 0;
+        rb.linearDamping = 0;
+        rb.angularDamping = 0;
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
 
@@ -31,23 +31,23 @@ public class SpaceshipController : MonoBehaviour
             rb.AddForce(new Vector2(input * thrustForce, 0), ForceMode2D.Force);
         }
 
-        float velocityX = Mathf.Clamp(rb.velocity.x, -maxSpeed, maxSpeed);
+        float velocityX = Mathf.Clamp(rb.linearVelocity.x, -maxSpeed, maxSpeed);
 
         if (Mathf.Abs(input) < 0.1f)
         {
             velocityX = Mathf.MoveTowards(velocityX, 0, deceleration * Time.fixedDeltaTime);
         }
 
-        rb.velocity = new Vector2(velocityX, rb.velocity.y);
+        rb.linearVelocity = new Vector2(velocityX, rb.linearVelocity.y);
     }
 
     private void HandleRotation()
     {
-        if (rb.velocity.x > 0.1f)
+        if (rb.linearVelocity.x > 0.1f)
         {
             transform.rotation = Quaternion.Euler(0, 0, -90);
         }
-        else if (rb.velocity.x < -0.1f)
+        else if (rb.linearVelocity.x < -0.1f)
         {
             transform.rotation = Quaternion.Euler(0, 0, 90);
         }
@@ -57,7 +57,7 @@ public class SpaceshipController : MonoBehaviour
     {
         transform.position = position;
         rb.position = position;
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
         rb.angularVelocity = 0f;
         input = 0f;
         rb.Sleep();

@@ -7,56 +7,59 @@ public class SpaceshipController : MonoBehaviour
     public float deceleration = 20f;
 
     private Rigidbody2D rb;
+    private float input;
 
     private void Start()
     {
         rb = GetComponent<Rigidbody2D>();
         rb.gravityScale = 0;
-        rb.drag = 0;
-        rb.angularDrag = 0;
+        rb.linearDamping = 0;
+        rb.angularDamping = 0;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
 
     private void Update()
     {
-        HandleThrust();
+        input = Input.GetAxis("Horizontal");
         HandleRotation();
-        HandleDeceleration();
     }
 
-    private void HandleThrust()
+    private void FixedUpdate()
     {
-        float input = Input.GetAxis("Horizontal");
-
         if (input != 0)
         {
             rb.AddForce(new Vector2(input * thrustForce, 0), ForceMode2D.Force);
         }
 
-        rb.velocity = new Vector2(Mathf.Clamp(rb.velocity.x, -maxSpeed, maxSpeed), rb.velocity.y);
+        float velocityX = Mathf.Clamp(rb.linearVelocity.x, -maxSpeed, maxSpeed);
+
+        if (Mathf.Abs(input) < 0.1f)
+        {
+            velocityX = Mathf.MoveTowards(velocityX, 0, deceleration * Time.fixedDeltaTime);
+        }
+
+        rb.linearVelocity = new Vector2(velocityX, rb.linearVelocity.y);
     }
 
     private void HandleRotation()
     {
-        if (rb.velocity.x > 0.1f)
+        if (rb.linearVelocity.x > 0.1f)
         {
             transform.rotation = Quaternion.Euler(0, 0, -90);
         }
-        else if (rb.velocity.x < -0.1f)
+        else if (rb.linearVelocity.x < -0.1f)
         {
             transform.rotation = Quaternion.Euler(0, 0, 90);
         }
     }
 
-    private void HandleDeceleration()
+    public void Teleport(Vector3 position)
     {
-        if (Mathf.Abs(Input.GetAxis("Horizontal")) < 0.1f)
-        {
-            float decelerationFactor = deceleration * Time.deltaTime;
-
-            rb.velocity = new Vector2(
-                Mathf.MoveTowards(rb.velocity.x, 0, decelerationFactor),
-                rb.velocity.y
-            );
-        }
+        transform.position = position;
+        rb.position = position;
+        rb.linearVelocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        input = 0f;
+        rb.Sleep();
     }
 }

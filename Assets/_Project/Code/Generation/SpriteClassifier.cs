@@ -56,29 +56,31 @@ public class SpriteClassifier : MonoBehaviour
 
     private Sprite ChoosePlanetSprite(Planet planet)
     {
-        return !planet.scanned && !PlanetNameIsEarth(planet)
-            ? blackSphere
-            : !planet.hasAtmosphere
-            ? PickRandom(noAtmosphereSprites)
-            : planet.generatedAsHabitable
-            ? PickRandom(habitableSprites)
-            : planet.atmosphericComposition.Contains("H2")
-            && planet.atmosphericComposition.Contains("He")
-            && planet.atmosphericComposition.Contains("CH4")
-            ? PickRandom(gasGiantSprites)
-            : planet.averageSurfaceTemperature < 273.15f
-            ? PickRandom(iceWorldSprites)
-            : planet.averageSurfaceTemperature > 500f
-            ? PickRandom(lavaWorldSprites)
-            : planet.atmosphericComposition.Contains("CO2")
-            && planet.atmosphericComposition.Contains("N2")
-            && planet.atmosphericComposition.Contains("Ar")
-            ? PickRandom(drySprites)
-            : PickRandom(drySprites);
-    }
+        if (!planet.scanned && !planet.IsEarth)
+        {
+            return blackSphere;
+        }
 
-    private bool PlanetNameIsEarth(Planet planet)
-    {
-        return planet.planetName == "Earth";
+        if (!planet.hasAtmosphere)
+        {
+            return PickRandom(noAtmosphereSprites);
+        }
+
+        if (planet.generatedAsHabitable)
+        {
+            return PickRandom(habitableSprites);
+        }
+
+        if (planet.isGasGiant)
+        {
+            return PickRandom(gasGiantSprites);
+        }
+
+        if (planet.averageSurfaceTemperature < 273.15f)
+        {
+            return PickRandom(iceWorldSprites);
+        }
+
+        return planet.averageSurfaceTemperature > 500f ? PickRandom(lavaWorldSprites) : PickRandom(drySprites);
     }
 }

@@ -10,6 +10,9 @@ public class UIClock : MonoBehaviour
     public TextMeshProUGUI penaltyText;
     public PanelFader penaltyFader;
 
+    private int shownSeconds = -1;
+    private Coroutine penaltyRoutine;
+
     private void Awake()
     {
         if (Instance == null)
@@ -41,24 +44,31 @@ public class UIClock : MonoBehaviour
 
     private void UpdateTimerDisplay(float timeRemaining)
     {
-        int minutes = Mathf.FloorToInt(timeRemaining / 60);
-        int seconds = Mathf.FloorToInt(timeRemaining % 60);
-        timerText.text = $"{minutes:00}:{seconds:00}";
+        int totalSeconds = Mathf.FloorToInt(timeRemaining);
+        if (totalSeconds == shownSeconds)
+        {
+            return;
+        }
+
+        shownSeconds = totalSeconds;
+        timerText.text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
     }
 
     public void ShowPenaltyText(float secondsLost)
     {
         penaltyText.text = $"-{secondsLost} Sec";
-        _ = StartCoroutine(ShowPenaltyEffect);
+        if (penaltyRoutine != null)
+        {
+            StopCoroutine(penaltyRoutine);
+        }
+
+        penaltyRoutine = StartCoroutine(ShowPenaltyEffect());
     }
 
-    private IEnumerator ShowPenaltyEffect
+    private IEnumerator ShowPenaltyEffect()
     {
-        get
-        {
-            penaltyFader.FadeIn();
-            yield return new WaitForSeconds(1.5f);
-            penaltyFader.FadeOut();
-        }
+        penaltyFader.FadeIn();
+        yield return new WaitForSecondsRealtime(1.5f);
+        penaltyFader.FadeOut();
     }
 }

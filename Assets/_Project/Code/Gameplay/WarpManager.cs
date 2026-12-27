@@ -41,7 +41,7 @@ public class WarpManager : MonoBehaviour
 
     public void OpenWarpPanel(Warpable currentObject)
     {
-        if (UIManager.Instance.isInteracting)
+        if (UIManager.Instance.IsInteracting)
         {
             return;
         }
@@ -132,7 +132,7 @@ public class WarpManager : MonoBehaviour
             yield break;
         }
 
-        Time.timeScale = 0;
+        GameState.Block("warp");
         SpriteHoverEffect.SetHoverEnabled(false);
         UIManager.Instance.FadeOverlayIn();
 
@@ -140,19 +140,7 @@ public class WarpManager : MonoBehaviour
 
         if (spaceship != null)
         {
-            spaceship.position = new Vector3(dest.warpPosition.x, dest.warpPosition.y - 2, spaceship.position.z);
-
-            if (Camera.main.TryGetComponent(out CameraFollow camFollow))
-            {
-                camFollow.SnapToTarget();
-            }
-
-            if (spaceship.TryGetComponent(out Rigidbody2D rb))
-            {
-                rb.velocity = Vector2.zero;
-                rb.angularVelocity = 0f;
-                rb.Sleep();
-            }
+            UIManager.Instance.MoveSpaceship(new Vector3(dest.warpPosition.x, dest.warpPosition.y - 2, spaceship.position.z));
 
             if (!dest.isStar)
             {
@@ -165,7 +153,7 @@ public class WarpManager : MonoBehaviour
 
         UIManager.Instance.FadeOverlayOut();
         SpriteHoverEffect.SetHoverEnabled(true);
-        Time.timeScale = 1;
+        GameState.Release("warp");
         Input.ResetInputAxes();
         currentDepartingObject = null;
     }

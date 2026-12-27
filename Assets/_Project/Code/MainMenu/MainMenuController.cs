@@ -21,35 +21,7 @@ public class MainMenuController : MonoBehaviour
         if (mainCam != null)
         {
             mainCam.transform.position -= new Vector3(scrollSpeed * Time.deltaTime, 0f, 0f);
-            RepositionTiles();
-        }
-    }
-
-    private void RepositionTiles()
-    {
-        if (mainCam == null)
-        {
-            return;
-        }
-
-        Vector3 camPos = mainCam.transform.position;
-
-        foreach (GameObject tile in backgroundTiles)
-        {
-            Vector3 tilePos = tile.transform.position;
-            tilePos.y = camPos.y;
-            tile.transform.position = tilePos;
-
-            float distanceX = tile.transform.position.x - camPos.x;
-
-            if (distanceX > (tileWidth / 2f) + buffer)
-            {
-                tile.transform.position -= new Vector3(tileWidth * backgroundTiles.Length, 0f, 0f);
-            }
-            else if (distanceX < (-tileWidth / 2f) - buffer)
-            {
-                tile.transform.position += new Vector3(tileWidth * backgroundTiles.Length, 0f, 0f);
-            }
+            BackgroundTiler.Reposition(backgroundTiles, mainCam.transform.position, tileWidth, buffer);
         }
     }
 

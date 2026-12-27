@@ -10,6 +10,7 @@ public static class PlanetScoreCalculator
     private const float DENSITY_EARTH = 5.5f;
     private const float GRAVITY_EARTH = 9.81f;
     private const float PRESSURE_EARTH = 1.0f;
+    private const float KELVIN_OFFSET = 273.15f;
     private const float TEMP_EARTH = 288.15f;
 
     private const float ORBIT_MIN_BROAD = 0.5f;
@@ -53,181 +54,116 @@ public static class PlanetScoreCalculator
     private const int TIER_4 = 25;
     private const int TIER_5 = 0;
 
-    public static int ScorePlanet(Planet p, int f)
+    public readonly struct Result
     {
-        int total = 0;
+        public readonly int[] Parameters;
+        public readonly int Total;
 
-        total += ScoreOrbit(p.orbitalDistance);
-        total += ScoreRotation(p.rotationPeriod);
-        total += ScoreEccentricity(p.eccentricity);
-        total += ScoreMass(p.mass);
-        total += ScoreRadius(p.radius);
-        total += ScoreDensity(p);
-        total += ScoreGravity(p);
-        total += ScoreAtmosphere(p);
-        total += ScorePressure(p.surfacePressure);
-        total += ScoreTemperature(p.averageSurfaceTemperature);
-        total += f;
+        public Result(int[] parameters, int bonus)
+        {
+            Parameters = parameters;
+            Total = bonus;
+            foreach (int points in parameters)
+            {
+                Total += points;
+            }
+        }
+    }
 
-        return total;
+    // Parameter order matches the labels on the score panel.
+    public static Result ScorePlanet(Planet p, int bonus)
+    {
+        int[] parameters =
+        {
+            ScoreOrbit(p.orbitalDistance),
+            ScoreRotation(p.rotationPeriod),
+            ScoreEccentricity(p.eccentricity),
+            ScoreMass(p.mass),
+            ScoreRadius(p.radius),
+            ScoreDensity(p),
+            ScoreGravity(p),
+            ScoreAtmosphere(p),
+            ScorePressure(p.surfacePressure),
+            ScoreTemperature(p.averageSurfaceTemperature)
+        };
+
+        return new Result(parameters, bonus);
+    }
+
+    private static int ScoreRange(float value, float earth, float minBroad, float maxBroad, float minHab, float maxHab)
+    {
+        if (value < minBroad || value > maxBroad)
+        {
+            return TIER_5;
+        }
+
+        if (value < minHab || value > maxHab)
+        {
+            return TIER_4;
+        }
+
+        float difference = Mathf.Abs(value - earth);
+
+        return difference <= earth * 0.1f ? TIER_1 : difference <= earth * 0.25f ? TIER_2 : TIER_3;
+    }
+
+    private static int ScoreDifference(float value, float earth)
+    {
+        float pctDiff = Mathf.Abs(value - earth) / earth * 100f;
+
+        return pctDiff <= 10f ? TIER_1 : pctDiff <= 25f ? TIER_2 : pctDiff <= 50f ? TIER_3 : pctDiff <= 100f ? TIER_4 : TIER_5;
     }
 
     public static int ScoreOrbit(float orbitVal)
     {
-        if (orbitVal is < ORBIT_MIN_BROAD or > ORBIT_MAX_BROAD)
-        {
-            return TIER_5;
-        }
-
-        float t1Low = Mathf.Max(ORBIT_EARTH * 0.9f, ORBIT_MIN_HAB);
-        float t1High = Mathf.Min(ORBIT_EARTH * 1.1f, ORBIT_MAX_HAB);
-        if (orbitVal >= t1Low && orbitVal <= t1High)
-        {
-            return TIER_1;
-        }
-
-        float t2Low = Mathf.Max(ORBIT_EARTH * 0.75f, ORBIT_MIN_HAB);
-        float t2High = Mathf.Min(ORBIT_EARTH * 1.25f, ORBIT_MAX_HAB);
-
-        return orbitVal >= t2Low && orbitVal <= t2High ? TIER_2 : orbitVal is >= ORBIT_MIN_HAB and <= ORBIT_MAX_HAB ? TIER_3 : TIER_4;
+        return ScoreRange(orbitVal, ORBIT_EARTH, ORBIT_MIN_BROAD, ORBIT_MAX_BROAD, ORBIT_MIN_HAB, ORBIT_MAX_HAB);
     }
 
     public static int ScoreRotation(float rotVal)
     {
-        if (rotVal is < ROTATION_MIN_BROAD or > ROTATION_MAX_BROAD)
-        {
-            return TIER_5;
-        }
-
-        float t1Low = Mathf.Max(ROTATION_EARTH * 0.9f, ROTATION_MIN_HAB);
-        float t1High = Mathf.Min(ROTATION_EARTH * 1.1f, ROTATION_MAX_HAB);
-        if (rotVal >= t1Low && rotVal <= t1High)
-        {
-            return TIER_1;
-        }
-
-        float t2Low = Mathf.Max(ROTATION_EARTH * 0.75f, ROTATION_MIN_HAB);
-        float t2High = Mathf.Min(ROTATION_EARTH * 1.25f, ROTATION_MAX_HAB);
-
-        return rotVal >= t2Low && rotVal <= t2High ? TIER_2 : rotVal is >= ROTATION_MIN_HAB and <= ROTATION_MAX_HAB ? TIER_3 : TIER_4;
+        return ScoreRange(rotVal, ROTATION_EARTH, ROTATION_MIN_BROAD, ROTATION_MAX_BROAD, ROTATION_MIN_HAB, ROTATION_MAX_HAB);
     }
 
     public static int ScoreEccentricity(float eccVal)
     {
-        if (eccVal is < ECC_MIN_BROAD or > ECC_MAX_BROAD)
-        {
-            return TIER_5;
-        }
-
-        float t1Low = Mathf.Max(ECC_EARTH * 0.9f, ECC_MIN_HAB);
-        float t1High = Mathf.Min(ECC_EARTH * 1.1f, ECC_MAX_HAB);
-        if (eccVal >= t1Low && eccVal <= t1High)
-        {
-            return TIER_1;
-        }
-
-        float t2Low = Mathf.Max(ECC_EARTH * 0.75f, ECC_MIN_HAB);
-        float t2High = Mathf.Min(ECC_EARTH * 1.25f, ECC_MAX_HAB);
-
-        return eccVal >= t2Low && eccVal <= t2High ? TIER_2 : eccVal is >= ECC_MIN_HAB and <= ECC_MAX_HAB ? TIER_3 : TIER_4;
+        return ScoreRange(eccVal, ECC_EARTH, ECC_MIN_BROAD, ECC_MAX_BROAD, ECC_MIN_HAB, ECC_MAX_HAB);
     }
 
     public static int ScoreMass(float massVal)
     {
-        if (massVal is < MASS_MIN_BROAD or > MASS_MAX_BROAD)
-        {
-            return TIER_5;
-        }
-
-        float t1Low = Mathf.Max(MASS_EARTH * 0.9f, MASS_MIN_HAB);
-        float t1High = Mathf.Min(MASS_EARTH * 1.1f, MASS_MAX_HAB);
-        if (massVal >= t1Low && massVal <= t1High)
-        {
-            return TIER_1;
-        }
-
-        float t2Low = Mathf.Max(MASS_EARTH * 0.75f, MASS_MIN_HAB);
-        float t2High = Mathf.Min(MASS_EARTH * 1.25f, MASS_MAX_HAB);
-
-        return massVal >= t2Low && massVal <= t2High ? TIER_2 : massVal is >= MASS_MIN_HAB and <= MASS_MAX_HAB ? TIER_3 : TIER_4;
+        return ScoreRange(massVal, MASS_EARTH, MASS_MIN_BROAD, MASS_MAX_BROAD, MASS_MIN_HAB, MASS_MAX_HAB);
     }
 
     public static int ScoreRadius(float radiusVal)
     {
-        if (radiusVal is < RADIUS_MIN_BROAD or > RADIUS_MAX_BROAD)
-        {
-            return TIER_5;
-        }
-
-        float t1Low = Mathf.Max(RADIUS_EARTH * 0.9f, RADIUS_MIN_HAB);
-        float t1High = Mathf.Min(RADIUS_EARTH * 1.1f, RADIUS_MAX_HAB);
-        if (radiusVal >= t1Low && radiusVal <= t1High)
-        {
-            return TIER_1;
-        }
-
-        float t2Low = Mathf.Max(RADIUS_EARTH * 0.75f, RADIUS_MIN_HAB);
-        float t2High = Mathf.Min(RADIUS_EARTH * 1.25f, RADIUS_MAX_HAB);
-
-        return radiusVal >= t2Low && radiusVal <= t2High ? TIER_2 : radiusVal is >= RADIUS_MIN_HAB and <= RADIUS_MAX_HAB ? TIER_3 : TIER_4;
+        return ScoreRange(radiusVal, RADIUS_EARTH, RADIUS_MIN_BROAD, RADIUS_MAX_BROAD, RADIUS_MIN_HAB, RADIUS_MAX_HAB);
     }
 
     public static int ScoreDensity(Planet p)
     {
-        float pctDiff = Mathf.Abs(p.Density - DENSITY_EARTH) / DENSITY_EARTH * 100f;
-
-        return pctDiff <= 10f ? TIER_1 : pctDiff <= 25f ? TIER_2 : pctDiff <= 50f ? TIER_3 : pctDiff <= 100f ? TIER_4 : TIER_5;
+        return ScoreDifference(p.Density, DENSITY_EARTH);
     }
 
     public static int ScoreGravity(Planet p)
     {
-        float pctDiff = Mathf.Abs(p.SurfaceGravity - GRAVITY_EARTH) / GRAVITY_EARTH * 100f;
-
-        return pctDiff <= 10f ? TIER_1 : pctDiff <= 25f ? TIER_2 : pctDiff <= 50f ? TIER_3 : pctDiff <= 100f ? TIER_4 : TIER_5;
+        return ScoreDifference(p.SurfaceGravity, GRAVITY_EARTH);
     }
 
     public static int ScoreAtmosphere(Planet p)
     {
-        return !p.hasAtmosphere ? TIER_5 : p.generatedAsHabitable ? TIER_1 : TIER_5;
+        return p.hasAtmosphere && p.generatedAsHabitable ? TIER_1 : TIER_5;
     }
 
     public static int ScorePressure(float pVal)
     {
-        if (pVal is < PRESSURE_MIN_BROAD or > PRESSURE_MAX_BROAD)
-        {
-            return TIER_5;
-        }
-
-        float t1Low = Mathf.Max(PRESSURE_EARTH * 0.9f, PRESSURE_MIN_HAB);
-        float t1High = Mathf.Min(PRESSURE_EARTH * 1.1f, PRESSURE_MAX_HAB);
-        if (pVal >= t1Low && pVal <= t1High)
-        {
-            return TIER_1;
-        }
-
-        float t2Low = Mathf.Max(PRESSURE_EARTH * 0.75f, PRESSURE_MIN_HAB);
-        float t2High = Mathf.Min(PRESSURE_EARTH * 1.25f, PRESSURE_MAX_HAB);
-
-        return pVal >= t2Low && pVal <= t2High ? TIER_2 : pVal is >= PRESSURE_MIN_HAB and <= PRESSURE_MAX_HAB ? TIER_3 : TIER_4;
+        return ScoreRange(pVal, PRESSURE_EARTH, PRESSURE_MIN_BROAD, PRESSURE_MAX_BROAD, PRESSURE_MIN_HAB, PRESSURE_MAX_HAB);
     }
 
     public static int ScoreTemperature(float tVal)
     {
-        if (tVal is < TEMP_MIN_BROAD or > TEMP_MAX_BROAD)
-        {
-            return TIER_5;
-        }
-
-        float t1Low = Mathf.Max(TEMP_EARTH * 0.9f, TEMP_MIN_HAB);
-        float t1High = Mathf.Min(TEMP_EARTH * 1.1f, TEMP_MAX_HAB);
-        if (tVal >= t1Low && tVal <= t1High)
-        {
-            return TIER_1;
-        }
-
-        float t2Low = Mathf.Max(TEMP_EARTH * 0.75f, TEMP_MIN_HAB);
-        float t2High = Mathf.Min(TEMP_EARTH * 1.25f, TEMP_MAX_HAB);
-
-        return tVal >= t2Low && tVal <= t2High ? TIER_2 : tVal is >= TEMP_MIN_HAB and <= TEMP_MAX_HAB ? TIER_3 : TIER_4;
+        // Compared in Celsius: percentages of Kelvin covered the whole habitable range.
+        return ScoreRange(tVal - KELVIN_OFFSET, TEMP_EARTH - KELVIN_OFFSET,
+            TEMP_MIN_BROAD - KELVIN_OFFSET, TEMP_MAX_BROAD - KELVIN_OFFSET,
+            TEMP_MIN_HAB - KELVIN_OFFSET, TEMP_MAX_HAB - KELVIN_OFFSET);
     }
 }

@@ -8,8 +8,11 @@ public class StarGenerator : MonoBehaviour
     {
         foreach (ObjectClickHandler h in FindObjectsOfType<ObjectClickHandler>())
         {
-            if (h.objectData is Star starData)
+            if (h.objectData is Star starAsset)
             {
+                // Work on a copy so playing never rewrites the asset.
+                Star starData = Instantiate(starAsset);
+                h.objectData = starData;
                 starData.starName = "";
                 starData.AssignRandomName();
 

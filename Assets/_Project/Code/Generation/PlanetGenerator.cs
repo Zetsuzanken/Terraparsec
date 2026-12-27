@@ -73,9 +73,9 @@ public class PlanetGenerator : MonoBehaviour
         newPlanet.planetName = GeneratePlanetName();
         newPlanet.orbitalDistance = LogDistribution(minOrbitalDistance, maxOrbitalDistance);
 
-        float ecc = LogDistribution(minEccentricity, maxEccentricity);
+        float ecc = LogDistribution(Mathf.Max(minEccentricity, 0.0001f), maxEccentricity, 4);
 
-        newPlanet.eccentricity = Mathf.Round(ecc * 10000f) / 10000f;
+        newPlanet.eccentricity = ecc;
         newPlanet.rotationPeriod = LogDistribution(minRotationPeriod, maxRotationPeriod);
         newPlanet.mass = LogDistribution(minMass, maxMass);
         newPlanet.radius = LogDistribution(minRadius, maxRadius);
@@ -88,7 +88,8 @@ public class PlanetGenerator : MonoBehaviour
             int comboIndex = Random.Range(0, possibleAtmospheres.Length);
             AtmosphereCombo chosenCombo = possibleAtmospheres[comboIndex];
             newPlanet.atmosphericComposition = GenerateAtmosphericComposition(chosenCombo);
-            newPlanet.surfacePressure = LogDistribution(minPressure, maxPressure);
+            newPlanet.isGasGiant = chosenCombo.gas1 == "H2" && chosenCombo.gas2 == "He" && chosenCombo.gas3 == "CH4";
+            newPlanet.surfacePressure = LogDistribution(Mathf.Max(minPressure, 0.01f), maxPressure);
         }
         else
         {
@@ -139,7 +140,7 @@ public class PlanetGenerator : MonoBehaviour
         }
     }
 
-    private float LogDistribution(float minVal, float maxVal)
+    private float LogDistribution(float minVal, float maxVal, int decimals = 2)
     {
         float logMin = Mathf.Log10(minVal);
         float logMax = Mathf.Log10(maxVal);
@@ -147,8 +148,8 @@ public class PlanetGenerator : MonoBehaviour
         float rLog = Random.Range(logMin, logMax);
         float rawValue = Mathf.Pow(10f, rLog);
 
-        float rounded = Mathf.Round(rawValue * 100f) / 100f;
-        return rounded;
+        float scale = Mathf.Pow(10f, decimals);
+        return Mathf.Round(rawValue * scale) / scale;
     }
 
     private string GeneratePlanetName()

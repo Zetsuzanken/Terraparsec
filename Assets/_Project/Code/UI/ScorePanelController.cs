@@ -38,7 +38,8 @@ public class ScorePanelController : MonoBehaviour
         yield return new WaitForSecondsRealtime(scorePanelFader.fadeDuration);
 
         scoreValuesText.text = "";
-        string[] paramDescriptors = GetParameterDescriptors(p);
+        PlanetScoreCalculator.Result result = PlanetScoreCalculator.ScorePlanet(p, f);
+        string[] paramDescriptors = GetParameterDescriptors(result);
 
         foreach (string desc in paramDescriptors)
         {
@@ -46,28 +47,21 @@ public class ScorePanelController : MonoBehaviour
             yield return new WaitForSecondsRealtime(descriptorDelay);
         }
 
-        int finalScore = PlanetScoreCalculator.ScorePlanet(p, f);
-        yield return StartCoroutine(TypeLetters($"TOTAL: {finalScore}", scoreTotalText));
+        yield return StartCoroutine(TypeLetters($"TOTAL: {result.Total}", scoreTotalText));
     }
 
-    private string[] GetParameterDescriptors(Planet p)
+    private string[] GetParameterDescriptors(PlanetScoreCalculator.Result result)
     {
         int minutes = Mathf.FloorToInt(PlayerResources.Instance.remainingTime / 60);
         int seconds = Mathf.FloorToInt(PlayerResources.Instance.remainingTime % 60);
-        string time = $"{minutes:00}:{seconds:00}";
 
-        string[] lines = new string[11];
-        lines[0] = TierToDescriptor(PlanetScoreCalculator.ScoreOrbit(p.orbitalDistance));
-        lines[1] = TierToDescriptor(PlanetScoreCalculator.ScoreRotation(p.rotationPeriod));
-        lines[2] = TierToDescriptor(PlanetScoreCalculator.ScoreEccentricity(p.eccentricity));
-        lines[3] = TierToDescriptor(PlanetScoreCalculator.ScoreMass(p.mass));
-        lines[4] = TierToDescriptor(PlanetScoreCalculator.ScoreRadius(p.radius));
-        lines[5] = TierToDescriptor(PlanetScoreCalculator.ScoreDensity(p));
-        lines[6] = TierToDescriptor(PlanetScoreCalculator.ScoreGravity(p));
-        lines[7] = TierToDescriptor(PlanetScoreCalculator.ScoreAtmosphere(p));
-        lines[8] = TierToDescriptor(PlanetScoreCalculator.ScorePressure(p.surfacePressure));
-        lines[9] = TierToDescriptor(PlanetScoreCalculator.ScoreTemperature(p.averageSurfaceTemperature));
-        lines[10] = time;
+        string[] lines = new string[result.Parameters.Length + 1];
+        for (int i = 0; i < result.Parameters.Length; i++)
+        {
+            lines[i] = TierToDescriptor(result.Parameters[i]);
+        }
+
+        lines[^1] = $"{minutes:00}:{seconds:00}";
 
         return lines;
     }

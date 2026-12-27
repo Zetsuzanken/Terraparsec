@@ -50,18 +50,18 @@ public class BrochureController : MonoBehaviour
 
     public void OpenBrochure()
     {
-        if (WarpManager.Instance.hasLeftEarth)
-        {
-            PlayerResources.Instance.DeductTime(5f);
-        }
-
         if (isOpen)
         {
             return;
         }
 
+        if (WarpManager.Instance.hasLeftEarth)
+        {
+            PlayerResources.Instance.DeductTime(5f);
+        }
+
         isOpen = true;
-        Time.timeScale = 0;
+        GameState.Block("brochure");
 
         ShowPage(currentPageIndex);
 
@@ -78,7 +78,7 @@ public class BrochureController : MonoBehaviour
         brochurePanelFader.FadeOut();
 
         isOpen = false;
-        Time.timeScale = 1;
+        GameState.Release("brochure");
     }
 
     private void OnNextClicked()

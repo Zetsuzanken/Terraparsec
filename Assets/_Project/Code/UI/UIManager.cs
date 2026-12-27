@@ -2,15 +2,16 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
-public class UIManager : MonoBehaviour
+public partial class UIManager : MonoBehaviour
 {
     public static UIManager Instance;
 
-    [Tooltip("Indicates if a panel is currently open.")]
-    public bool isInteracting;
+    private const string PanelHold = "panel";
+
+    public bool IsInteracting => GameState.IsBlocked;
 
     [Header("Scan & Info Panels")]
     public GameObject scanPanel;
@@ -70,7 +71,6 @@ public class UIManager : MonoBehaviour
     public GameObject currentlySelectedObject;
 
     private Transform lastClosestObject;
-    private Planet pendingPlanetMark;
 
     [HideInInspector]
     public bool gameHasEnded = false;
@@ -89,8 +89,15 @@ public class UIManager : MonoBehaviour
         }
     }
 
+    private Camera mainCamera;
+    private TextMeshProUGUI secondaryActionLabel;
+
     private void Start()
     {
+        mainCamera = Camera.main;
+        secondaryActionLabel = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>(true);
+        GameState.Reset();
+
         scanCloseButton.onClick.RemoveAllListeners();
         scanCloseButton.onClick.AddListener(CloseAllPanels);
 
@@ -117,9 +124,6 @@ public class UIManager : MonoBehaviour
             }
         });
 
-        confirmButton.onClick.RemoveAllListeners();
-        confirmButton.onClick.AddListener(ConfirmMarkPlanet);
-
         confirmCloseButton.onClick.RemoveAllListeners();
         confirmCloseButton.onClick.AddListener(CloseConfirmPanel);
 
@@ -135,7 +139,7 @@ public class UIManager : MonoBehaviour
 
     public void OpenScanPanel(GameObject caller, ICelestialObject data)
     {
-        if (isInteracting)
+        if (IsInteracting || gameHasEnded)
         {
             return;
         }
@@ -148,8 +152,7 @@ public class UIManager : MonoBehaviour
             hoverEffect.SetSelected(true);
         }
 
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
 
         scanPanelFader.FadeIn();
         Button scanBtn = scanPanel.GetComponentInChildren<Button>();
@@ -162,8 +165,7 @@ public class UIManager : MonoBehaviour
                 ShowInfoPanel(data, caller);
             });
 
-            TextMeshProUGUI btnText = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>();
-            btnText.text = "End Journey";
+            secondaryActionLabel.text = "End Journey";
 
             bool planetMarked = PlanetMarker.Instance.chosenPlanet != null;
             secondaryActionButton.interactable = planetMarked;
@@ -179,6 +181,11 @@ public class UIManager : MonoBehaviour
             scanBtn.onClick.AddListener(() =>
             {
                 PlayerResources.Instance.HandleScan();
+                if (gameHasEnded)
+                {
+                    return;
+                }
+
                 ShowInfoPanel(data, caller);
             });
 
@@ -186,8 +193,7 @@ public class UIManager : MonoBehaviour
 
             if (data is Star)
             {
-                TextMeshProUGUI buttonText = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>();
-                buttonText.text = "Refuel";
+                secondaryActionLabel.text = "Refuel";
                 secondaryActionButton.interactable = true;
 
                 secondaryActionButton.onClick.AddListener(() =>
@@ -197,8 +203,7 @@ public class UIManager : MonoBehaviour
             }
             else if (data is Planet planetData)
             {
-                TextMeshProUGUI buttonText = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>();
-                buttonText.text = "Mark";
+                secondaryActionLabel.text = "Mark";
                 secondaryActionButton.interactable = true;
 
                 secondaryActionButton.onClick.AddListener(() =>
@@ -218,13 +223,12 @@ public class UIManager : MonoBehaviour
 
     public void OpenWarpPanel(List<Warpable> warpables)
     {
-        if (isInteracting)
+        if (IsInteracting)
         {
             return;
         }
 
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
 
         foreach (Transform child in destinationListParent)
         {
@@ -256,7 +260,7 @@ public class UIManager : MonoBehaviour
     public void OpenTutorialPanel()
     {
         CloseAllPanels();
-        Time.timeScale = 0;
+        GameState.Block("tutorial");
         if (tutorialPanel.TryGetComponent(out PanelFader tutorialFader))
         {
             tutorialFader.FadeIn();
@@ -298,8 +302,12 @@ public class UIManager : MonoBehaviour
             warningPanelFader.FadeOut();
         }
 
-        Time.timeScale = 1;
-        isInteracting = false;
+        if (confirmPanelFader.GetAlpha() > 0)
+        {
+            confirmPanelFader.FadeOut();
+        }
+
+        GameState.Release(PanelHold);
 
         if (currentlySelectedObject != null)
         {
@@ -311,30 +319,6 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    public void FadeOverlayIn()
-    {
-        if (fadeOverlayFader.TryGetComponent<CanvasGroup>(out CanvasGroup canvasGroup))
-        {
-            canvasGroup.blocksRaycasts = true;
-        }
-        fadeOverlayFader.FadeIn();
-    }
-
-    public void FadeOverlayOut()
-    {
-        fadeOverlayFader.FadeOut();
-        _ = StartCoroutine(ResetRaycastBlock());
-    }
-
-    private IEnumerator ResetRaycastBlock()
-    {
-        yield return new WaitForSecondsRealtime(FadeOverlayDuration);
-
-        if (fadeOverlayFader.TryGetComponent<CanvasGroup>(out CanvasGroup canvasGroup))
-        {
-            canvasGroup.blocksRaycasts = false;
-        }
-    }
 
     private void DeselectPreviousObject()
     {
@@ -348,64 +332,6 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    public void ShowWarningPanel(Transform closestObject)
-    {
-        lastClosestObject = closestObject;
-        isInteracting = true;
-        Time.timeScale = 0;
-
-        string objectName = closestObject.name;
-        if (closestObject.TryGetComponent<ObjectClickHandler>(out ObjectClickHandler oh) && oh.objectData is ICelestialObject co)
-        {
-            objectName = co.Name;
-        }
-
-        warningText.text = $"You've traveled too far. Return to {objectName} or warp elsewhere.";
-        warningPanelFader.FadeIn();
-    }
-
-    public void CloseWarningPanel()
-    {
-        if (warningPanelFader.GetAlpha() > 0)
-        {
-            warningPanelFader.FadeOut();
-        }
-
-        isInteracting = false;
-    }
-
-    public void ReturnToClosestObject()
-    {
-        if (lastClosestObject != null && spaceship != null)
-        {
-            FadeOverlayIn();
-            CloseAllPanels();
-            _ = StartCoroutine(ReturnSequence());
-        }
-    }
-
-    private IEnumerator ReturnSequence()
-    {
-        yield return new WaitForSecondsRealtime(FadeOverlayDuration);
-
-        if (lastClosestObject != null && spaceship != null)
-        {
-            spaceship.position = new Vector3(lastClosestObject.position.x, spaceship.position.y, spaceship.position.z);
-            if (Camera.main.TryGetComponent<CameraFollow>(out CameraFollow camFollow))
-            {
-                camFollow.SnapToTarget();
-            }
-
-            if (spaceship.TryGetComponent<Rigidbody2D>(out Rigidbody2D rb))
-            {
-                rb.velocity = Vector2.zero;
-                rb.angularVelocity = 0f;
-                rb.Sleep();
-            }
-        }
-        FadeOverlayOut();
-        Time.timeScale = 1;
-    }
 
     public void OnCheckPlanetButtonClicked()
     {
@@ -424,91 +350,43 @@ public class UIManager : MonoBehaviour
             : PlanetMarker.Instance.chosenPlanet.DisplayInfo;
 
         CloseAllPanels();
-        isInteracting = true;
-        Time.timeScale = 0;
+        GameState.Block(PanelHold);
         infoPanelFader.FadeIn();
     }
 
     public void OpenConfirmPanel(Planet planetToMark)
     {
-        pendingPlanetMark = planetToMark;
+        ShowConfirm("Are you sure you want to change marked planet?",
+            () => PlanetMarker.Instance.MarkPlanet(planetToMark));
+    }
+
+    public void OpenConfirmEndJourney()
+    {
+        ShowConfirm("Are you sure you want to end your journey?", EndJourney);
+    }
+
+    private void ShowConfirm(string message, UnityAction onConfirm)
+    {
+        confirmText.text = message;
+
+        confirmButton.onClick.RemoveAllListeners();
+        confirmButton.onClick.AddListener(() =>
+        {
+            CloseConfirmPanel();
+            onConfirm();
+        });
+
         confirmPanelFader.FadeIn();
-        isInteracting = true;
+        GameState.Block(PanelHold);
     }
 
     public void CloseConfirmPanel()
     {
         confirmPanelFader.FadeOut();
-        isInteracting = false;
-    }
-
-    public void ConfirmMarkPlanet()
-    {
-        PlanetMarker.Instance.MarkPlanet(pendingPlanetMark);
-        CloseConfirmPanel();
-    }
-
-    public void OpenConfirmEndJourney()
-    {
-        confirmPanelFader.FadeIn();
-        isInteracting = true;
-
-        confirmText.text = "Are you sure you want to end your journey?";
-
-        confirmButton.onClick.RemoveAllListeners();
-        confirmButton.onClick.AddListener(() =>
+        if (scanPanelFader.GetAlpha() <= 0 && infoPanelFader.GetAlpha() <= 0)
         {
-            EndJourney();
-        });
-
-        confirmCloseButton.onClick.RemoveAllListeners();
-        confirmCloseButton.onClick.AddListener(CloseConfirmPanel);
+            GameState.Release(PanelHold);
+        }
     }
 
-    private void EndJourney()
-    {
-        PlayerResources.Instance.StopTimer();
-
-        CloseConfirmPanel();
-
-        Planet chosen = PlanetMarker.Instance.chosenPlanet;
-        int bonus = Mathf.FloorToInt(PlayerResources.Instance.remainingTime) / 10;
-
-        ScorePanelController scoreCtrl = FindObjectOfType<ScorePanelController>();
-        scoreCtrl.ShowScorePanel(chosen, bonus);
-    }
-
-    public void TriggerGameOver(string reason)
-    {
-        gameHasEnded = true;
-
-        _ = PlayerResources.Instance.SetTime(0f);
-        PlayerResources.Instance.StopTimer();
-
-        CloseAllPanels();
-        FadeOverlayIn();
-        _ = StartCoroutine(ShowEndGame(reason));
-    }
-
-    private IEnumerator ShowEndGame(string reason)
-    {
-        yield return new WaitForSecondsRealtime(FadeOverlayDuration);
-
-        endGameText.text = reason;
-        endGamePanelFader.FadeIn();
-        isInteracting = true;
-        Time.timeScale = 0;
-    }
-
-    public void RestartGame()
-    {
-        Time.timeScale = 1;
-        SceneManager.LoadScene("Gameplay");
-    }
-
-    public void GoToMainMenu()
-    {
-        Time.timeScale = 1;
-        SceneManager.LoadScene("MainMenu");
-    }
 }

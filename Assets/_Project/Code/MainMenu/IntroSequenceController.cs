@@ -20,8 +20,8 @@ public class IntroSequenceController : MonoBehaviour
     private readonly string[] introLines = new string[]
     {
         "You are an intrepid wanderer of the stars with an important mission.",
-        "Your task… Find a new habitable world for humanity.",
-        "But hurry… Time is of the essence."
+        "Your task... Find a new habitable world for humanity.",
+        "But hurry... Time is of the essence."
     };
 
     private Coroutine introCoroutine;
@@ -34,7 +34,7 @@ public class IntroSequenceController : MonoBehaviour
         skipButton.onClick.RemoveAllListeners();
         skipButton.onClick.AddListener(SkipIntro);
 
-        Time.timeScale = 0f;
+        GameState.Block("tutorial");
 
         if (fadeOverlay.TryGetComponent(out CanvasGroup canvasGroup))
         {
@@ -113,6 +113,6 @@ public class IntroSequenceController : MonoBehaviour
     private void CloseTutorialPanel()
     {
         tutorialPanel.FadeOut();
-        Time.timeScale = 1f;
+        GameState.Release("tutorial");
     }
 }

@@ -1,6 +1,7 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
-public class SpriteHoverEffect : MonoBehaviour
+public class SpriteHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     private SpriteOutline outline;
     private bool isSelected;
@@ -11,7 +12,7 @@ public class SpriteHoverEffect : MonoBehaviour
         outline = GetComponent<SpriteOutline>();
     }
 
-    private void OnMouseEnter()
+    public void OnPointerEnter(PointerEventData eventData)
     {
         if (!isSelected && !disableHover)
         {
@@ -22,7 +23,7 @@ public class SpriteHoverEffect : MonoBehaviour
         }
     }
 
-    private void OnMouseExit()
+    public void OnPointerExit(PointerEventData eventData)
     {
         if (!isSelected)
         {

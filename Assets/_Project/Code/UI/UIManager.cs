@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public partial class UIManager : MonoBehaviour
@@ -95,6 +96,12 @@ public partial class UIManager : MonoBehaviour
     private void Start()
     {
         mainCamera = Camera.main;
+        // Lets the EventSystem send pointer events to the planets and stars.
+        if (!mainCamera.TryGetComponent(out Physics2DRaycaster _))
+        {
+            _ = mainCamera.gameObject.AddComponent<Physics2DRaycaster>();
+        }
+
         secondaryActionLabel = secondaryActionButton.GetComponentInChildren<TextMeshProUGUI>(true);
         GameState.Reset();
 

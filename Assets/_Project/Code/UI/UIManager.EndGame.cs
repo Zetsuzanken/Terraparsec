@@ -7,6 +7,7 @@ public partial class UIManager
     private void EndJourney()
     {
         gameHasEnded = true;
+        GameState.Block("end");
         PlayerResources.Instance.StopTimer();
 
         Planet chosen = PlanetMarker.Instance.chosenPlanet;
@@ -19,6 +20,7 @@ public partial class UIManager
     public void TriggerGameOver(string reason)
     {
         gameHasEnded = true;
+        GameState.Block("end");
 
         _ = PlayerResources.Instance.SetTime(0f);
         PlayerResources.Instance.StopTimer();

@@ -345,9 +345,15 @@ public partial class UIManager : MonoBehaviour
             PlayerResources.Instance.DeductTime(5f);
         }
 
-        infoText.text = PlanetMarker.Instance.chosenPlanet == null
-            ? "You haven't marked any planet yet!"
-            : PlanetMarker.Instance.chosenPlanet.DisplayInfo;
+        Planet chosen = PlanetMarker.Instance.chosenPlanet;
+        if (chosen == null)
+        {
+            infoText.text = "You haven't marked any planet yet!";
+        }
+        else
+        {
+            infoText.text = chosen.scanned ? chosen.DisplayInfo : $"Name: {chosen.Name}\nNot scanned yet.";
+        }
 
         CloseAllPanels();
         GameState.Block(PanelHold);

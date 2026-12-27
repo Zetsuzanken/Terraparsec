@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class SpaceshipController : MonoBehaviour
 {
-    public float thrustForce = 4f;
+    public float thrustForce = 5.2f;
     public float maxSpeed = 8f;
     public float deceleration = 20f;
 

@@ -30,7 +30,19 @@ public class WarpManager : MonoBehaviour
 
     private void Start()
     {
-        allWarpables.AddRange(FindObjectsOfType<Warpable>());
+        allWarpables.AddRange(FindObjectsByType<Warpable>());
+        // The search returns no fixed order, so keep the warp menu consistent: by system, star first.
+        allWarpables.Sort((a, b) =>
+        {
+            int bySystem = a.starSystemID.CompareTo(b.starSystemID);
+            if (bySystem != 0)
+            {
+                return bySystem;
+            }
+
+            int starFirst = b.isStar.CompareTo(a.isStar);
+            return starFirst != 0 ? starFirst : a.transform.position.x.CompareTo(b.transform.position.x);
+        });
         GameObject earthObj = GameObject.FindGameObjectWithTag("Finish");
 
         if (earthObj != null && earthObj.TryGetComponent(out Warpable earthW))

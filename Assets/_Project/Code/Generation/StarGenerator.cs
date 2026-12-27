@@ -6,7 +6,7 @@ public class StarGenerator : MonoBehaviour
 
     private void Start()
     {
-        foreach (ObjectClickHandler h in FindObjectsOfType<ObjectClickHandler>())
+        foreach (ObjectClickHandler h in FindObjectsByType<ObjectClickHandler>())
         {
             if (h.objectData is Star starAsset)
             {

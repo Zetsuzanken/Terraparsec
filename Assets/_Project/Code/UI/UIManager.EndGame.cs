@@ -13,7 +13,7 @@ public partial class UIManager
         Planet chosen = PlanetMarker.Instance.chosenPlanet;
         int bonus = Mathf.FloorToInt(PlayerResources.Instance.remainingTime) / 10;
 
-        ScorePanelController scoreCtrl = FindObjectOfType<ScorePanelController>();
+        ScorePanelController scoreCtrl = FindAnyObjectByType<ScorePanelController>();
         scoreCtrl.ShowScorePanel(chosen, bonus);
     }
 
